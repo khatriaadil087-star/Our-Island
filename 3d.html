@@ -106,12 +106,27 @@ const flame=add(new THREE.ConeGeometry(.8,2,8),new THREE.MeshBasicMaterial({colo
 [0,1,2].forEach(i=>{const l=add(cyl(.2,.2,2.4),mat(0x5a3720),10,.2,-7);l.rotation.set(Math.PI/2,0,i*1.05)});
 
 function person(shirt,girl){
-  const g=new THREE.Group();
-  add(cyl(.35,girl?.75:.45,1.3),mat(shirt),0,1.25,0,g);
-  add(ball(.48),mat(0xf2c29b),0,2.4,0,g);
-  const h=add(ball(.52),mat(0x2b1a14),0,2.55,-.12,g);if(girl)h.scale.set(1.05,1.25,.95);
-  [-.2,.2].forEach(x=>add(cyl(.14,.14,.7),mat(0x2e2747),x,.35,0,g));
-  g.arms=[-.45,.45].map(x=>{const a=new THREE.Group();a.position.set(x,1.8,0);add(cyl(.11,.11,.9),mat(shirt),0,-.45,0,a);g.add(a);return a});
+  const g=new THREE.Group(), toon=c=>new THREE.MeshToonMaterial({color:c});
+  const skin=toon(0xffd9bd), hair=toon(girl?0x4a2740:0x241c33), dark=new THREE.MeshBasicMaterial({color:0x2a1730}), white=new THREE.MeshBasicMaterial({color:0xffffff});
+  const orb=(m,r,x,y,z,sx=1,sy=1,sz=1,par=g)=>{const o=add(ball(r),m,x,y,z,par);o.scale.set(sx,sy,sz);return o};
+  add(cyl(.26,girl?.66:.42,.85),toon(shirt),0,.92,0,g);
+  [-.2,.2].forEach(x=>{add(cyl(.12,.12,.5),girl?skin:toon(0x2e2747),x,.35,0,g);orb(toon(girl?0xffffff:0x222233),.17,x,.1,.06,1,.7,1.3)});
+  orb(skin,.72,0,1.98,0);
+  [-.26,.26].forEach(x=>{
+    orb(dark,.14,x,1.95,.66,.85,1.2,.4);
+    orb(white,.05,x+.04,2.02,.72);orb(white,.025,x-.04,1.89,.72);
+    orb(toon(0xff8fa8),.11,x*1.75,1.73,.57,1.2,.6,.4);
+  });
+  add(new THREE.TorusGeometry(.09,.022,8,16,Math.PI),dark,0,1.72,.7,g).rotation.z=Math.PI;
+  const cap=add(new THREE.SphereGeometry(.78,28,18,0,6.283,0,1.25),hair,0,2.02,-.03,g);cap.rotation.x=-.3;
+  orb(hair,.74,0,2.02,-.18);
+  [-.45,-.22,.02,.26,.47].forEach((x,i)=>orb(hair,.2,x,2.5-Math.abs(x)*.25,.52,1,.75+i%2*.25,.6).rotation.z=x*.7);
+  if(girl){
+    orb(hair,.55,0,1.45,-.4,1.15,1.7,.6);
+    [-.66,.66].forEach(x=>orb(hair,.17,x,1.7,.15,.9,2.2,.9));
+    [-.17,.17].forEach(x=>orb(toon(0xff5f9e),.15,.38+x,2.68,.25,1.2,.8,.6));
+  } else [-.3,0,.3].forEach(x=>add(new THREE.ConeGeometry(.2,.45,8),hair,x,2.78,0,g).rotation.z=-x*1.4-.2);
+  g.arms=[-.46,.46].map(x=>{const a=new THREE.Group();a.position.set(x,1.25,0);add(cyl(.11,.1,.65),toon(shirt),0,-.3,0,a);orb(skin,.12,0,-.66,0,1,1,1,a);g.add(a);return a});
   return g;
 }
 const couple=new THREE.Group();scene.add(couple);
@@ -160,7 +175,7 @@ el.onpointerup=el.onpointercancel=()=>drag=null;
 $('hug').onclick=()=>{if(!open)hugT=3.5};
 $('act').onclick=()=>{if(cur>=0){stop();visit(cur)}};
 const loveNote=sprite('I love you 💞',60,5);loveNote.visible=false;couple.add(loveNote);
-const hand=add(cyl(.09,.09,.8),mat(0xf2c29b),0,1.1,0,couple);hand.rotation.z=Math.PI/2;
+const hand=add(cyl(.09,.09,.8),mat(0xf2c29b),0,.62,0,couple);hand.rotation.z=Math.PI/2;
 
 function loop(t){
   const dt=Math.min((t-last)/1000,.05)||0;last=t;
@@ -172,16 +187,23 @@ function loop(t){
   const mx=Math.cos(yaw)*jx+Math.sin(yaw)*jy, mz=-Math.sin(yaw)*jx+Math.cos(yaw)*jy;
   const moving=!open&&hugT<=0&&Math.hypot(mx,mz)>.1;
   if(moving){
-    couple.position.x+=mx*8*dt;couple.position.z+=mz*8*dt;couple.position.clampLength(0,16);
+    const P=couple.position, ox=P.x, oz=P.z;P.x+=mx*8*dt;P.z+=mz*8*dt;
+    const ok=(x,z)=>Math.hypot(x,z)<=16||(x>13&&x<=27&&Math.abs(z)<1.3)||(x>27&&x<35&&Math.abs(z)<3.6);
+    if(!ok(P.x,P.z)){if(ok(P.x,oz))P.z=oz;else if(ok(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
     couple.rotation.y=Math.atan2(mx,mz);
   }
   hugT=Math.max(0,hugT-dt);const h=hugT>0;
   [[him,-1],[her,1]].forEach(([p,side])=>{
-    p.position.x+=(side*(h?.42:.65)-p.position.x)*.15;
+    p.position.x+=(side*(h?.68:.82)-p.position.x)*.15;
     p.rotation.y+=((h?-side*Math.PI/2:0)-p.rotation.y)*.15;
     p.position.y=moving?Math.abs(Math.sin(t/120+side))*.25:0;
     p.arms.forEach(a=>a.rotation.x+=((h?-1.55:moving?Math.sin(t/120)*.5:0)-a.rotation.x)*.2);
   });
+  if(moving)danceT=0;
+  if(danceT>0){
+    danceT-=dt;couple.rotation.y+=dt*2;
+    [him,her].forEach((p,i)=>{p.position.y=Math.abs(Math.sin(t/160+i*1.5))*.4;p.arms.forEach((a,j)=>a.rotation.x=-2+Math.sin(t/160+j*3)*.8)});
+  }
   hand.visible=!h;loveNote.visible=h;heart.position.y=h?3.8+Math.sin(t/120)*.4:3.8;
   cur=-1;
   spots.forEach((s,i)=>{
@@ -289,6 +311,78 @@ catchHearts=()=>{
     }
   },30);
 };
+</script>
+
+<script>
+let danceT=0;
+const glow=c=>new THREE.MeshBasicMaterial({color:c});
+const dot=ball(.14), bulb=[0xffd98a,0xff8fc7,0x8fe9ff];
+function lights(a,b){for(let i=0;i<=14;i++){const k=i/14;add(dot,glow(bulb[i%3]),a[0]+(b[0]-a[0])*k,6-Math.sin(k*Math.PI)*1.3,a[1]+(b[1]-a[1])*k)}}
+const posts=[[-9,11],[-15,2],[-11,-8],[11,-8],[15,2],[9,11]];
+posts.forEach((p,i)=>{add(cyl(.12,.15,6),glow(0x6b432c),p[0],3,p[1]);if(i)lights(posts[i-1],p)});
+// welcome gate
+[-3.5,3.5].forEach(x=>add(cyl(.3,.35,6),mat(0x6b432c),x,3,11));
+const arch=add(new THREE.TorusGeometry(3.5,.18,8,40,Math.PI),glow(0xff8fc7),0,6,11);
+const title=sprite('Welcome 💕',62,7.6), names=sprite('',56,6.4);
+title.position.z=names.position.z=11;scene.add(title,names);
+setTimeout(()=>{scene.remove(names);const n=sprite(HER+' & '+ME,56,6.4);n.position.z=11;scene.add(n)},1500);
+// lantern path and heart of lights
+for(let z=4;z<=16;z+=2.4)[-2.4,2.4].forEach(x=>{add(cyl(.22,.22,.5),glow(0xffc46b),x,.35,z);add(cyl(.3,.3,.12),mat(0x3a2418),x,.68,z)});
+for(let i=0;i<48;i++){const a=i/48*6.283;add(dot,glow(0xffc2e0),Math.sin(a)**3*4,.15,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*.25)}
+// shallow glowing water and moon
+add(cyl(26,26,.1),new THREE.MeshBasicMaterial({color:0x35d6e8,transparent:true,opacity:.35}),0,-1,0);
+add(ball(5),glow(0xfff3cf),45,45,-90);
+// ferris wheel
+const wheel=new THREE.Group();wheel.position.set(4,11,-26);scene.add(wheel);
+add(new THREE.TorusGeometry(9,.2,8,60),glow(0x8fe9ff),0,0,0,wheel);
+add(new THREE.TorusGeometry(7.5,.1,8,60),glow(0xff8fc7),0,0,0,wheel);
+const cabins=[];
+for(let i=0;i<10;i++){
+  const a=i/10*6.283;
+  add(cyl(.07,.07,9),glow(0xffffff),-Math.sin(a)*4.5,Math.cos(a)*4.5,0,wheel).rotation.z=a;
+  cabins.push(add(new THREE.BoxGeometry(1.3,1.1,1),mat(i%2?0xff6f91:0x7a5cff),Math.cos(a)*9,Math.sin(a)*9,0,wheel));
+}
+[-4,4].forEach(x=>add(cyl(.3,.3,13),mat(0x444a7a),4+x/2,5,-26).rotation.z=x>0?.33:-.33);
+// dance floor
+const tiles=[];
+for(let i=0;i<4;i++)for(let j=0;j<4;j++)tiles.push(add(new THREE.BoxGeometry(1.4,.15,1.4),glow(0),2.9+i*1.45,.08,-12.6+j*1.45));
+add(new THREE.TorusGeometry(3.4,.18,8,40,Math.PI),glow(0xff5fc0),5,.2,-13.6);
+const dt2=sprite('Dance with me 💃',52,4.6);dt2.position.set(5,4.6,-13.6);scene.add(dt2);
+spots.push({x:.625,y:.465,icon:'🎶',name:'Dance'});
+const prevVisit=visit;
+visit=i=>{if(i==6){danceT=10;return}prevVisit(i)};
+couple.position.set(0,0,15);couple.rotation.y=Math.PI;
+(function decor(t=0){
+  wheel.rotation.z=t/5000;cabins.forEach(c=>c.rotation.z=-wheel.rotation.z);
+  tiles.forEach((m,i)=>m.material.color.setHSL(((i*.13+Math.floor(t/400)*.21)%1),.8,danceT>0?.65:.35));
+  requestAnimationFrame(decor);
+})();
+</script>
+
+<script>
+const box3=(w,h,d,c,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),mat(c),x,y,z);
+// gallery room
+box3(18,6,.4,0x5b2338,-6.8,3,-13.2);box3(18,.3,.8,0xffd166,-6.8,6.1,-13.2);
+box3(18,.1,6,0x8a5a3b,-6.8,.06,-10.3);
+[-15.7,2.1].forEach(x=>box3(.4,6,4,0x5b2338,x,3,-11.2));
+for(let x=-15;x<=2;x+=1.7)add(dot,glow(0xffd98a),x,5.6,-12.9);
+const gl=new THREE.PointLight(0xffc98a,.8,16);gl.position.set(-7,5,-8);scene.add(gl);
+// cottage
+box3(3.4,2.8,3.4,0xb5714f,-14,1.4,-3);
+const roof=add(new THREE.ConeGeometry(3,2.2,4),mat(0x7b2f55),-14,3.9,-3);roof.rotation.y=Math.PI/4;
+box3(.1,1.7,1,0x4a2718,-12.25,.85,-3);
+[-4.1,-1.9].forEach(z=>add(new THREE.BoxGeometry(.1,.7,.6),glow(0xffd98a),-12.25,1.7,z));
+// dock and yacht
+for(let x=16;x<=27;x+=1)box3(.85,.2,2.8,0xa9754f,x,-.1,0);
+for(let x=17;x<=27;x+=2)[-1.5,1.5].forEach(z=>add(dot,glow(0x8fe9ff),x,.3,z));
+box3(10,1.2,8,0xf4f1ff,31.5,-.65,0);box3(9.6,.1,7.6,0xc99a6b,31.5,0,0);
+box3(2,2.4,5,0xffffff,35.6,1.2,0);box3(.1,.8,4,0x35b6e8,34.55,1.6,0);
+[-4,4].forEach(z=>{box3(10,.12,.12,0xffffff,31.5,1.1,z);for(let x=27;x<=36;x+=1.5)box3(.1,1.1,.1,0xffffff,x,.55,z)});
+// flowers
+for(let i=0;i<70;i++){const a=i*2.4,r=12+i%5;add(ball(.22),mat([0xff6fae,0xc77dff,0xffd166][i%3]),Math.sin(a)*r,.15,Math.cos(a)*r)}
+spots.push({x:1.275,y:.64,icon:'🌙',name:'Our deck'});
+const before=visit;
+visit=i=>{if(i==7){show('<h2>Just us and the sea</h2><p>Of all the places in the world,\nmy favourite is next to you.</p>','Stay a little longer 💞',()=>{hugT=4});return}before(i)};
 </script>
 </body>
 </html>
