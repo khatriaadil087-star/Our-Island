@@ -40,7 +40,7 @@ button{background:linear-gradient(135deg,#c2345a,#ff7a9c);box-shadow:0 4px 14px 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let HER="Bebuu💝", ME="Yours", LETTER="Happy New Year, my love ❤️";
-const PHOTOS=["IMG20261211162617.jpg","IMG20261222141406.jpg","IMG20261222155425.jpg","IMG20261223132736.jpg","file_000000005f2c9208add3b4a1822d185f.png","IMG_20261204_153542_492.webp","IMG_20261204_162619_558.webp","lv_0_20260928194735.jpg"];
+const PHOTOS=["IMG20261211162617.jpg","IMG20261222141406.jpg","IMG20261222155425.jpg","IMG20261223132736.jpg","file_000000005f2c9208add3b4a1822d185f.png"];
 const SONG="Khat_final.mp3";
 // letter and names are read from your index.html
 fetch('index.html').then(r=>r.text()).then(src=>{
@@ -283,7 +283,7 @@ function catchHearts(){
 }
 
 function coupons(){
-  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One perfect makeout session 🫦'];
+  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One fight where you win 😌'];
   show('<h2>Pick your gifts</h2>' + gifts.map((x,i) => '<button class="gift">🎁 Gift ' + (i+1) + '</button>').join('') + '<p>Take a screenshot and claim them.</p>', 'Back');
   card.querySelectorAll('.gift').forEach((b,i) => b.onclick = () => b.textContent = gifts[i]);
 }
@@ -366,10 +366,10 @@ for(let i=0;i<10;i++){
 [-4,4].forEach(x=>add(cyl(.3,.3,13),mat(0x444a7a),4+x/2,5,-26).rotation.z=x>0?.33:-.33);
 // dance floor
 const tiles=[];
-for(let i=0;i<4;i++)for(let j=0;j<4;j++)tiles.push(add(new THREE.BoxGeometry(1.4,.15,1.4),glow(0),2.9+i*1.45,.08,-12.6+j*1.45));
-add(new THREE.TorusGeometry(3.4,.18,8,40,Math.PI),glow(0xff5fc0),5,.2,-13.6);
-const dt2=sprite('Dance with me 💃',52,4.6);dt2.position.set(5,4.6,-13.6);scene.add(dt2);
-spots.push({x:.625,y:.465,icon:'🎶',name:'Dance'});
+for(let i=0;i<4;i++)for(let j=0;j<4;j++)tiles.push(add(new THREE.BoxGeometry(1.4,.15,1.4),glow(0),8.8+i*1.45,.08,-2.2+j*1.45));
+add(new THREE.TorusGeometry(3.4,.18,8,40,Math.PI),glow(0xff5fc0),14.4,.2,0).rotation.y=Math.PI/2;
+const dt2=sprite('Dance with me 💃',52,4.6);dt2.position.set(14.4,4.6,0);scene.add(dt2);
+spots.push({x:.775,y:.64,icon:'🎶',name:'Dance'});
 const prevVisit=visit;
 visit=i=>{if(i==6){danceT=10;return}prevVisit(i)};
 couple.position.set(0,0,15);couple.rotation.y=Math.PI;
@@ -415,6 +415,24 @@ visit=i=>{
   const w=document.getElementById('wish');w.style.display='block';w.textContent='Happy New Year 2027, '+HER;
   setTimeout(()=>{party=false;w.style.display='none';document.body.classList.remove('party')},20000);
 };
+</script>
+<script>
+// garden bench
+box3(3.6,.18,1,0x9a5f3c,-7,.8,6);box3(3.6,.9,.15,0x9a5f3c,-7,1.45,5.45);
+[-8.6,-5.4].forEach(x=>box3(.18,.8,.8,0x3a2418,x,.4,6));
+[-10,-4].forEach(x=>{for(let i=0;i<9;i++)add(ball(.3),mat([0xff6fae,0xc77dff,0xffd166][i%3]),x+Math.sin(i*2.4)*.8,.25,6+Math.cos(i*2.4)*.8)});
+spots.push({x:.325,y:.74,icon:'🪑',name:'Our bench'});need.push(8);
+let sitting=false;
+const sign=document.getElementById('wish');
+function stand(){if(!sitting)return;sitting=false;couple.position.y=0;sign.style.display='none'}
+const beforeBench=visit;
+visit=i=>{
+  if(i!=8){stand();beforeBench(i);return}
+  sitting=true;spots[8].seen=true;jx=jy=hugT=danceT=0;yaw=0;pitch=.25;
+  couple.position.set(-7,.35,6.1);couple.rotation.y=0;
+  sign.style.display='block';sign.textContent='Wish you forever with me like this 💞';
+};
+(function watch(){if(sitting&&(jx||jy))stand();requestAnimationFrame(watch)})();
 </script>
 </body>
 </html>
