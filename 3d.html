@@ -262,7 +262,7 @@ function catchHearts(){
 }
 
 function coupons(){
-  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One fight where you win 😌'];
+  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One perfect makeout session 🫦😁😉'];
   show('<h2>Pick your gifts</h2>' + gifts.map((x,i) => '<button class="gift">🎁 Gift ' + (i+1) + '</button>').join('') + '<p>Take a screenshot and claim them.</p>', 'Back');
   card.querySelectorAll('.gift').forEach((b,i) => b.onclick = () => b.textContent = gifts[i]);
 }
