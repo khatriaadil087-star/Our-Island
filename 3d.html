@@ -33,10 +33,11 @@ button{background:linear-gradient(135deg,#c2345a,#ff7a9c);box-shadow:0 4px 14px 
 <div id="wish"></div><div id="hint">Joystick se chalo · screen ghumao camera ke liye</div>
 <div id="joy"><div id="knob"></div></div><button id="hug">🤗 Hug</button><button id="act"></button>
 <div id="box"><div id="card"></div></div>
+<script>addEventListener('error',e=>{const h=document.getElementById('hint');if(h)h.textContent='Error: '+e.message+' (line '+e.lineno+')'})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let HER="Bebuu💝", ME="Yours", LETTER="Happy New Year, my love ❤️";
-const PHOTOS=["IMG20261211162617.jpg","IMG20261222141406.jpg","IMG20261222155425.jpg","IMG20261223132736.jpg","file_000000005f2c9208add3b4a1822d185f.png","lv_0_20260928194735.jpg","IMG_20261204_153542_492.webp","IMG_20261204_162619_558.webp"];
+const PHOTOS=["IMG20261211162617.jpg","IMG20261222141406.jpg","IMG20261222155425.jpg","IMG20261223132736.jpg","file_000000005f2c9208add3b4a1822d185f.png"];
 const SONG="Khat_final.mp3";
 // letter and names are read from your index.html
 fetch('index.html').then(r=>r.text()).then(src=>{
@@ -231,7 +232,7 @@ function loop(t){
   });
   ren.render(scene,cam);requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+addEventListener('DOMContentLoaded',()=>requestAnimationFrame(loop));
 
 show('<h2>Welcome to our island</h2><p>Just you and me. Walk with the joystick, swipe to look around, and open any glowing ring you like.</p>','Come with me 💕',()=>{
   if(SONG){const a=new Audio(SONG);a.loop=true;a.play().catch(()=>{})}
@@ -262,7 +263,7 @@ function catchHearts(){
 }
 
 function coupons(){
-  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One perfect makeout session 🫦😁😉'];
+  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One fight where you win 😌'];
   show('<h2>Pick your gifts</h2>' + gifts.map((x,i) => '<button class="gift">🎁 Gift ' + (i+1) + '</button>').join('') + '<p>Take a screenshot and claim them.</p>', 'Back');
   card.querySelectorAll('.gift').forEach((b,i) => b.onclick = () => b.textContent = gifts[i]);
 }
