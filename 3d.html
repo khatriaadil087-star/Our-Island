@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our 3D Island</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:linear-gradient(#0d0a2e,#4b2163 45%,#e0708a);color:#fff;font-family:Georgia,serif}
+canvas{display:block;touch-action:none}
+h2{font:700 32px 'Dancing Script',cursive;color:#c2345a}
+#hint,#wish{position:fixed;left:8%;right:8%;text-align:center;pointer-events:none}
+#hint{bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#0007;border-radius:30px;padding:10px}
+#wish{top:10%;font:700 40px 'Dancing Script',cursive;color:#ffd166;display:none}
+#box{position:fixed;inset:0;background:#0a0624bb;display:flex;align-items:center;justify-content:center;padding:18px}
+#card{background:#fff6e9;color:#3b2440;border-radius:20px;padding:22px;width:100%;max-width:390px;max-height:90%;overflow:auto;text-align:center}
+p{margin:12px 0;line-height:1.7;white-space:pre-line}
+img{max-width:100%;max-height:52vh;border:8px solid #fff;box-shadow:0 6px 18px #0004}
+button{font:inherit;border:0;border-radius:30px;padding:12px 24px;background:#c2345a;color:#fff;margin:8px 4px 0}
+#box{z-index:10;backdrop-filter:blur(6px)}
+#card{background:linear-gradient(160deg,#fffaf2,#ffe1ea);border:2px solid #fff;border-radius:28px;box-shadow:0 12px 50px #ff6f9166}
+button{background:linear-gradient(135deg,#c2345a,#ff7a9c);box-shadow:0 4px 14px #0004}
+#joy{position:fixed;left:24px;bottom:calc(28px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:#fff2;border:2px solid #fff8;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#fff;pointer-events:none}
+#hug,#act{position:fixed;right:20px;margin:0;bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+#hug{font-size:18px}
+#act{bottom:calc(100px + env(safe-area-inset-bottom,0px));background:#ffd166;color:#3b2440;display:none;max-width:52%}
+#hint{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
+</style>
+</head>
+<body>
+<div id="wish"></div><div id="hint">Joystick se chalo · screen ghumao camera ke liye</div>
+<div id="joy"><div id="knob"></div></div><button id="hug">🤗 Hug</button><button id="act"></button>
+<div id="box"><div id="card"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let HER="Bebuu💝", ME="Yours", LETTER="Happy New Year, my love ❤️";
+const PHOTOS=["IMG20261211162617.jpg","IMG20261222141406.jpg","IMG20261222155425.jpg","IMG20261223132736.jpg","file_000000005f2c9208add3b4a1822d185f.png"];
+const SONG="Khat_final.mp3";
+// letter and names are read from your index.html
+fetch('index.html').then(r=>r.text()).then(src=>{
+  const get=(n,old)=>{const m=src.match(new RegExp('const '+n+'\\s*=\\s*("(?:[^"\\\\\\n]|\\\\.)*")'));try{return m?JSON.parse(m[1]):old}catch(e){return old}};
+  HER=get('HER',HER);ME=get('ME',ME);LETTER=get('LETTER',LETTER);
+}).catch(()=>{});
+
+const box=document.getElementById('box'), card=document.getElementById('card');
+let open=true,party=false;
+function show(html,label,done){
+  open=true;box.style.display='flex';
+  card.innerHTML=html+'<button id="ok">'+label+'</button>';
+  card.querySelector('#ok').onclick=()=>{box.style.display='none';open=false;done&&done()};
+}
+const spots=[{x:.25,y:.55,icon:'📸',name:'Our memories'},{x:.75,y:.57,icon:'💌',name:'Your letter'},{x:.5,y:.77,icon:'🎆',name:'Midnight'}];
+function gallery(i){
+  show('<h2>Our memories</h2><img src="'+PHOTOS[i]+'" alt="Our photo"><br><button id="more">Next photo</button>','Back');
+  card.querySelector('#more').onclick=()=>gallery((i+1)%PHOTOS.length);
+}
+function visit(i){
+  if(i==2){
+    party=true;const w=document.getElementById('wish');w.style.display='block';w.textContent='Happy New Year 2027, '+HER;
+  } else if(i==0) gallery(0);
+  else show('<h2>Dear '+HER+'</h2><p>'+LETTER+'</p><h2>'+ME+'</h2>','Keep this close');
+  spots[i].seen=true;
+}
+
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(55,1,.1,500);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(ren.domElement);
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xbfc8ff,0x403050,.9));
+const sun=new THREE.DirectionalLight(0xffb59a,.7);sun.position.set(10,20,5);scene.add(sun);
+
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function add(geo,m,x,y,z,parent=scene){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);parent.add(o);return o}
+const cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,40), ball=r=>new THREE.SphereGeometry(r,16,12);
+const sea=new THREE.PlaneGeometry(400,400,60,60);sea.rotateX(-Math.PI/2);
+add(sea,new THREE.MeshPhongMaterial({color:0x1d5f8f,shininess:80,flatShading:true}),0,-1.4,0);
+add(cyl(20,22,1.4),mat(0xf0d09a),0,-.9,0);
+const grass=add(cyl(17,18,.5),mat(0x3f9863),0,-.25,0);
+
+function palm(x,z){
+  for(let i=0;i<6;i++)add(cyl(.28,.34,1),mat(0x8a5a3b),x+i*i*.04,i+.4,z);
+  for(let i=0;i<7;i++){
+    const leaf=new THREE.Group();leaf.position.set(x+1,6.1,z);leaf.rotation.y=i*.9;scene.add(leaf);
+    const l=add(ball(1),mat(0x2faa6a),1.7,-.2,0,leaf);l.scale.set(2,.12,.55);l.rotation.z=-.3;
+  }
+}
+[[-15,2],[14,-9],[-5,-14],[9,12],[-10,11]].forEach(p=>palm(...p));
+
+const loader=new THREE.TextureLoader();
+PHOTOS.forEach((src,i)=>{
+  const g=new THREE.Group();g.position.set(-14+i*3.6,2.4,-9-Math.sin(i/4*Math.PI)*3);scene.add(g);
+  add(new THREE.BoxGeometry(3,3.8,.2),mat(0xffffff),0,0,0,g);
+  add(cyl(.1,.1,2),mat(0x8a5a3b),0,-2,0,g);
+  loader.load(src,t=>{
+    const r=t.image.width/t.image.height, w=Math.min(2.7,3.5*r);
+    add(new THREE.PlaneGeometry(w,w/r),new THREE.MeshBasicMaterial({map:t}),0,0,.12,g);
+    add(new THREE.PlaneGeometry(w,w/r),new THREE.MeshBasicMaterial({map:t}),0,0,-.12,g).rotation.y=Math.PI;
+  });
+});
+// campfire
+const fire=new THREE.PointLight(0xff8833,2,18);fire.position.set(10,1.5,-7);scene.add(fire);
+const flame=add(new THREE.ConeGeometry(.8,2,8),new THREE.MeshBasicMaterial({color:0xff9a2e}),10,1,-7);
+[0,1,2].forEach(i=>{const l=add(cyl(.2,.2,2.4),mat(0x5a3720),10,.2,-7);l.rotation.set(Math.PI/2,0,i*1.05)});
+
+function person(shirt,girl){
+  const g=new THREE.Group();
+  add(cyl(.35,girl?.75:.45,1.3),mat(shirt),0,1.25,0,g);
+  add(ball(.48),mat(0xf2c29b),0,2.4,0,g);
+  const h=add(ball(.52),mat(0x2b1a14),0,2.55,-.12,g);if(girl)h.scale.set(1.05,1.25,.95);
+  [-.2,.2].forEach(x=>add(cyl(.14,.14,.7),mat(0x2e2747),x,.35,0,g));
+  g.arms=[-.45,.45].map(x=>{const a=new THREE.Group();a.position.set(x,1.8,0);add(cyl(.11,.11,.9),mat(shirt),0,-.45,0,a);g.add(a);return a});
+  return g;
+}
+const couple=new THREE.Group();scene.add(couple);
+const him=person(0x4a6fd6),her=person(0xe0486f,true);him.position.x=-.65;her.position.x=.65;couple.add(him,her);
+
+function sprite(txt,size,y){
+  const c=document.createElement('canvas');c.width=512;c.height=128;
+  const g=c.getContext('2d');g.font=(size||60)+'px Georgia';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.fillText(txt,256,90);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  s.scale.set(8,2,1);s.position.y=y;return s;
+}
+const heart=sprite('❤️',70,3.8);heart.scale.set(4,1,1);couple.add(heart);
+const pos=s=>new THREE.Vector3((s.x-.5)*40,0,(s.y-.64)*60);
+
+const stars=[];for(let i=0;i<900;i++)stars.push((Math.random()-.5)*300,25+Math.random()*90,(Math.random()-.5)*300);
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.5})));
+
+let works=[],next=0,near=-1,last=0;
+function burst(){
+  const n=140,p=new Float32Array(n*3),v=[],c=new THREE.Vector3(couple.position.x-Math.sin(yaw)*18+(Math.random()-.5)*22,9+Math.random()*9,couple.position.z-Math.cos(yaw)*18);
+  for(let i=0;i<n;i++){p.set([c.x,c.y,c.z],i*3);v.push(new THREE.Vector3().randomDirection().multiplyScalar(5+Math.random()*3))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const o=new THREE.Points(g,new THREE.PointsMaterial({color:new THREE.Color().setHSL(Math.random(),1,.65),size:.45,transparent:true}));
+  scene.add(o);works.push({o,v,life:2});
+}
+
+let yaw=0,pitch=.5,jx=0,jy=0,drag=null,hugT=0,cur=-1;
+const $=id=>document.getElementById(id), joy=$('joy'), knob=$('knob');
+function stick(e){
+  const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;
+  const l=Math.max(1,Math.hypot(x,y));jx=x/l;jy=y/l;knob.style.transform='translate('+jx*36+'px,'+jy*36+'px)';
+}
+function stop(){jx=jy=0;knob.style.transform=''}
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stick(e)};
+joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stick(e)};
+joy.onpointerup=joy.onpointercancel=stop;
+const el=ren.domElement;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}};
+el.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  yaw-=(e.clientX-drag.x)*.008;pitch=Math.min(1.2,Math.max(.12,pitch+(e.clientY-drag.y)*.005));
+  drag.x=e.clientX;drag.y=e.clientY;
+};
+el.onpointerup=el.onpointercancel=()=>drag=null;
+$('hug').onclick=()=>{if(!open)hugT=3.5};
+$('act').onclick=()=>{if(cur>=0){stop();visit(cur)}};
+const loveNote=sprite('I love you 💞',60,5);loveNote.visible=false;couple.add(loveNote);
+const hand=add(cyl(.09,.09,.8),mat(0xf2c29b),0,1.1,0,couple);hand.rotation.z=Math.PI/2;
+
+function loop(t){
+  const dt=Math.min((t-last)/1000,.05)||0;last=t;
+  const p=sea.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,Math.sin(p.getX(i)*.3+t/700)*.25+Math.cos(p.getZ(i)*.4+t/900)*.2);
+  p.needsUpdate=true;
+  flame.scale.y=1+Math.sin(t/70)*.2;fire.intensity=2+Math.sin(t/90)*.4;
+
+  const mx=Math.cos(yaw)*jx+Math.sin(yaw)*jy, mz=-Math.sin(yaw)*jx+Math.cos(yaw)*jy;
+  const moving=!open&&hugT<=0&&Math.hypot(mx,mz)>.1;
+  if(moving){
+    couple.position.x+=mx*8*dt;couple.position.z+=mz*8*dt;couple.position.clampLength(0,16);
+    couple.rotation.y=Math.atan2(mx,mz);
+  }
+  hugT=Math.max(0,hugT-dt);const h=hugT>0;
+  [[him,-1],[her,1]].forEach(([p,side])=>{
+    p.position.x+=(side*(h?.42:.65)-p.position.x)*.15;
+    p.rotation.y+=((h?-side*Math.PI/2:0)-p.rotation.y)*.15;
+    p.position.y=moving?Math.abs(Math.sin(t/120+side))*.25:0;
+    p.arms.forEach(a=>a.rotation.x+=((h?-1.55:moving?Math.sin(t/120)*.5:0)-a.rotation.x)*.2);
+  });
+  hand.visible=!h;loveNote.visible=h;heart.position.y=h?3.8+Math.sin(t/120)*.4:3.8;
+  cur=-1;
+  spots.forEach((s,i)=>{
+    if(!s.mark){
+      s.mark=new THREE.Group();s.mark.position.copy(pos(s));scene.add(s.mark);
+      const r=add(new THREE.TorusGeometry(1.5,.12,8,40),new THREE.MeshBasicMaterial({color:0xffd166}),0,.15,0,s.mark);r.rotation.x=Math.PI/2;
+      s.mark.add(sprite(s.icon,80,4.6),sprite(s.name,44,3.5));
+    }
+    if(couple.position.distanceTo(s.mark.position)<2.2)cur=i;
+  });
+  const act=$('act');act.style.display=cur<0?'none':'block';
+  if(cur>=0)act.textContent=spots[cur].icon+' '+spots[cur].name;
+
+  const far=h?8:17, p0=couple.position;
+  cam.position.lerp(new THREE.Vector3(p0.x+Math.sin(yaw)*Math.cos(pitch)*far,2+Math.sin(pitch)*far,p0.z+Math.cos(yaw)*Math.cos(pitch)*far),.12);
+  cam.lookAt(p0.x,party?5:2,p0.z);
+
+  if(party&&t>next){burst();next=t+450}
+  works=works.filter(w=>{
+    const a=w.o.geometry.attributes.position;
+    w.v.forEach((v,i)=>{v.y-=3*dt;a.setXYZ(i,a.getX(i)+v.x*dt,a.getY(i)+v.y*dt,a.getZ(i)+v.z*dt)});
+    a.needsUpdate=true;w.life-=dt;w.o.material.opacity=Math.min(1,w.life);
+    if(w.life<=0)scene.remove(w.o);
+    return w.life>0;
+  });
+  ren.render(scene,cam);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+show('<h2>Welcome to our island</h2><p>Just you and me. Walk with the joystick, swipe to look around, and open any glowing ring you like.</p>','Come with me 💕',()=>{
+  if(SONG){const a=new Audio(SONG);a.loop=true;a.play().catch(()=>{})}
+});
+</script>
+<script>
+spots.push(
+  {x:.18,y:.7,icon:'💘',name:'Catch hearts'},
+  {x:.82,y:.71,icon:'🎁',name:'Gifts'},
+  {x:.5,y:.53,icon:'💍',name:'A question'}
+);
+const oldVisit = visit;
+const q = s => card.querySelector(s);
+
+function catchHearts(){
+  show('<h2>Catch 10 hearts</h2><p id="score">0 / 10</p><div id="area" style="position:relative;height:260px"><button id="h" style="position:absolute;left:40%;top:40%;margin:0">❤️</button></div>', 'Back');
+  let n = 0;
+  q('#h').onclick = () => {
+    n++;
+    q('#score').textContent = n + ' / 10';
+    if (n < 10) {
+      q('#h').style.left = Math.random()*75 + '%';
+      q('#h').style.top = Math.random()*80 + '%';
+    } else {
+      q('#area').innerHTML = '<p>You caught all my hearts.\nThey were always yours 💝</p>';
+    }
+  };
+}
+
+function coupons(){
+  const gifts = ['One long, tight hug 🤗','A movie date, you pick 🍿','Your favourite food, my treat 🍕','One fight where you win 😌'];
+  show('<h2>Pick your gifts</h2>' + gifts.map((x,i) => '<button class="gift">🎁 Gift ' + (i+1) + '</button>').join('') + '<p>Take a screenshot and claim them.</p>', 'Back');
+  card.querySelectorAll('.gift').forEach((b,i) => b.onclick = () => b.textContent = gifts[i]);
+}
+
+function question(){
+  show('<h2>Will you be mine in 2027 too?</h2><div id="ans" style="position:relative;height:170px"><button id="yes">Yes 💖</button><button id="no" style="position:absolute;left:60%;top:8px;margin:0">No</button></div>', 'Back');
+  const run = e => {
+    e.preventDefault();
+    q('#no').style.left = Math.random()*75 + '%';
+    q('#no').style.top = 60 + Math.random()*90 + 'px';
+  };
+  q('#no').onpointerdown = run;
+  q('#no').onclick = run;
+  q('#yes').onclick = () => q('#ans').innerHTML = '<p>I knew it! 🥹\nHappy New Year, my love.</p>';
+}
+
+visit = i => {
+  if (i < 3) return oldVisit(i);
+  [catchHearts, coupons, question][i-3]();
+  spots[i].seen = true;
+};
+
+let game;
+const plainShow=show;
+show=(...a)=>{clearInterval(game);plainShow(...a)};
+catchHearts=()=>{
+  show('<h2>Heart Rush</h2><p id="score"></p><div id="area" style="position:relative;height:320px;overflow:hidden;border-radius:18px;background:linear-gradient(#2a1650,#7a2d63);touch-action:none"></div>','Back');
+  const area=q('#area');let score=0,time=30,tick=0,items=[];
+  game=setInterval(()=>{
+    tick++;time-=.03;
+    if(tick%Math.max(9,22-Math.floor((30-time)/2))==0){
+      const r=Math.random(),k=r<.25?['💔',-3,1]:r<.35?['💛',3,1.8]:['💖',1,1];
+      const e=document.createElement('span');e.textContent=k[0];
+      e.style.cssText='position:absolute;font-size:34px;top:-44px;left:'+Math.random()*85+'%';
+      const it={e,y:-44,v:(3+Math.random()*2+(30-time)/8)*k[2]};
+      e.onpointerdown=()=>{score=Math.max(0,score+k[1]);e.remove();it.y=999};
+      area.appendChild(e);items.push(it);
+    }
+    items.forEach(i=>{i.y+=i.v;i.e.style.top=i.y+'px'});
+    items=items.filter(i=>{if(i.y<330)return true;i.e.remove();return false});
+    q('#score').textContent='💖 '+score+' / 25   ⏱ '+Math.ceil(time);
+    if(score>=25||time<=0){
+      clearInterval(game);
+      area.innerHTML='<p style="color:#fff;padding-top:90px">'+(score>=25?'You won my heart 💝':'So close! Try again 🥺')+'</p><button id="again">Play again</button>';
+      q('#again').onclick=catchHearts;
+    }
+  },30);
+};
+</script>
+</body>
+</html>
