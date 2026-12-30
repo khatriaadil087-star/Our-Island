@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our New Year Island</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#10204a;color:#fff;font-family:Georgia,serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 16px;pointer-events:none}
+#box{position:fixed;inset:0;background:rgba(5,10,30,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+#card{background:#fff6e9;color:#33213a;border-radius:18px;padding:24px;width:100%;max-width:380px;max-height:85%;overflow:auto;text-align:center}
+#card p{margin:12px 0;line-height:1.6;white-space:pre-line}
+#card img,.ph{width:100%;border-radius:10px;margin-top:10px}
+.ph{padding:40px 10px;background:#f3c6cf}
+button{font:inherit;border:0;border-radius:30px;padding:12px 28px;background:#c2345a;color:#fff;margin-top:14px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint"></div>
+<div id="box"><div id="card"></div></div>
+<script>
+// ===== EDIT THIS PART =====
+const HER = "My Love";
+const ME = "Yours";
+const LETTER = "Every day this year was better because of you.\nI want the next one with you too. ❤️";
+const PHOTOS = [];   // e.g. ["photo1.jpg","photo2.jpg"] (same folder as this file)
+const SONG = "";     // e.g. "song.mp3" (same folder)
+// ==========================
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const box = document.getElementById('box'), card = document.getElementById('card');
+const hint = document.getElementById('hint');
+const spots = [
+  {x:.27,y:.46,icon:'🖼️',name:'Our memories',seen:false},
+  {x:.73,y:.54,icon:'🔥',name:'A letter for you',seen:false},
+  {x:.5,y:.72,icon:'🎆',name:'Midnight',seen:false}
+];
+let W, H, me = {x:.5,y:.57}, goal = {...me}, open = true, party = false, sparks = [], last = 0;
+
+function resize(){
+  const d = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize', resize); resize();
+
+function show(html, label, done){
+  open = true;
+  card.innerHTML = html + '<button>' + label + '</button>';
+  box.style.display = 'flex';
+  card.querySelector('button').onclick = () => { box.style.display = 'none'; open = false; done && done(); };
+}
+
+show(`<h2>Hi ${HER}</h2><p>I made us a little island.\nTap anywhere to walk. Visit the gallery and the campfire, then light the fireworks.</p>`,
+  'Step onto the island', () => { if (SONG) { const a = new Audio(SONG); a.loop = true; a.play().catch(()=>{}); } });
+
+cv.onpointerdown = e => { if (!open) goal = {x:e.clientX/W, y:e.clientY/H}; };
+
+function visit(i){
+  const s = spots[i];
+  if (i === 2 && !(spots[0].seen && spots[1].seen)) {
+    show('<p>Not midnight yet. Visit the gallery and the campfire first.</p>', 'Okay'); return;
+  }
+  if (i === 0) {
+    const pics = PHOTOS.length ? PHOTOS.map(p => `<img src="${p}" alt="Our photo">`).join('')
+      : '<div class="ph">Your photos go here 📸</div>';
+    show('<h2>Our memories</h2>' + pics, 'Back to the island');
+  } else if (i === 1) {
+    show(`<h2>Dear ${HER}</h2><p>${LETTER}</p><p>Love, ${ME}</p>`, 'Keep this close');
+  } else party = true;
+  s.seen = true;
+}
+
+function burst(){
+  const x = Math.random()*W, y = H*(.05 + Math.random()*.35), hue = Math.random()*360;
+  for (let i = 0; i < 40; i++) {
+    const a = i/40*Math.PI*2, v = 40 + Math.random()*90;
+    sparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1.4, hue});
+  }
+}
+
+function oval(x,y,rx,ry,color){
+  g.fillStyle = color; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,7); g.fill();
+}
+function text(t,x,y,size,color='#fff'){
+  g.fillStyle = color; g.font = size + 'px Georgia'; g.textAlign = 'center'; g.fillText(t,x,y);
+}
+
+let near = -1, nextBurst = 0;
+function loop(t){
+  const dt = Math.min((t-last)/1000, .05); last = t;
+  g.clearRect(0,0,W,H);
+  for (let i = 0; i < 60; i++) oval((i*137)%W, (i*89)%(H*.3), 1.2, 1.2, '#cdd8ff');
+  oval(W*.85, H*.09, 24, 24, '#ffe9b0');
+  oval(W/2, H*.6, W*.49, H*.29, '#5ab6c9');
+  oval(W/2, H*.59, W*.45, H*.26, '#f1d49b');
+  oval(W/2, H*.57, W*.39, H*.22, '#4f9a68');
+  [[.2,.62],[.8,.43],[.5,.39],[.78,.69]].forEach(p => text('🌴', p[0]*W, p[1]*H, 36));
+
+  if (!open) {
+    // keep the walker on the island
+    let dx = (goal.x-.5)/.4, dy = (goal.y-.58)/.23, r = Math.hypot(dx,dy);
+    if (r > 1) goal = {x:.5 + dx/r*.4, y:.58 + dy/r*.23};
+    const mx = (goal.x-me.x)*W, my = (goal.y-me.y)*H, d = Math.hypot(mx,my);
+    if (d > 1) { const k = Math.min(1, 160*dt/d); me.x += mx*k/W; me.y += my*k/H; }
+  }
+
+  spots.forEach((s,i) => {
+    const x = s.x*W, y = s.y*H;
+    oval(x, y+8, 30, 12, s.seen ? '#ffd166' : 'rgba(255,255,255,.45)');
+    text(s.icon, x, y, 38);
+    text(s.name, x, y+36, 14);
+    const close = Math.hypot((me.x-s.x)*W, (me.y-s.y)*H) < 30;
+    if (close && near !== i && !open) { near = i; goal = {...me}; visit(i); }
+    if (!close && near === i) near = -1;
+  });
+
+  const bob = Math.sin(t/200)*2;
+  text('🧍‍♂️🧍‍♀️', me.x*W, me.y*H + bob, 30);
+  text('❤️', me.x*W, me.y*H - 32 + bob, 16);
+
+  if (party) {
+    if (t > nextBurst) { burst(); nextBurst = t + 450; }
+    text('Happy New Year 2027', W/2, H*.18, Math.min(32, W*.08), '#ffd166');
+    text(HER + ' ❤️', W/2, H*.24, 24);
+  }
+  sparks = sparks.filter(p => (p.life -= dt) > 0);
+  sparks.forEach(p => {
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 50*dt;
+    oval(p.x, p.y, 2.5, 2.5, `hsla(${p.hue},100%,70%,${Math.min(1,p.life)})`);
+  });
+  hint.textContent = party ? '' : (spots[0].seen && spots[1].seen ? 'Now walk to the fireworks' : 'Tap to walk');
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
